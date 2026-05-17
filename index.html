@@ -1,0 +1,1815 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0a0a14">
+<title>The Restoration — A Journey with Joseph Smith</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0a0a14;
+    color: #e8e4d4;
+    font-family: 'Georgia', 'Times New Roman', serif;
+    overflow: hidden;
+    height: 100%;
+    width: 100%;
+    overscroll-behavior: none;
+    touch-action: manipulation;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  #wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    min-height: 100dvh;
+    width: 100%;
+    padding: 6px;
+    padding-top: max(6px, env(safe-area-inset-top));
+    padding-bottom: max(6px, env(safe-area-inset-bottom));
+  }
+  #title {
+    color: #e8d28c;
+    font-size: 22px;
+    letter-spacing: 6px;
+    margin-bottom: 6px;
+    font-variant: small-caps;
+  }
+  #subtitle {
+    color: #8a8470;
+    font-size: 13px;
+    letter-spacing: 3px;
+    margin-bottom: 10px;
+    font-style: italic;
+  }
+  canvas {
+    background: #1c1a14;
+    border: 2px solid #3a2e1a;
+    box-shadow: 0 0 50px rgba(232, 210, 140, 0.15);
+    width: 100%;
+    max-width: 960px;
+    height: auto;
+    aspect-ratio: 960 / 600;
+    display: block;
+  }
+  #hud {
+    width: 100%;
+    max-width: 960px;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    padding: 8px 6px;
+    font-size: 13px;
+    letter-spacing: 1px;
+  }
+  #hud .label { color: #8a8470; }
+  #hud .value { color: #e8d28c; }
+  .controls {
+    color: #5c5644;
+    font-size: 12px;
+    margin-top: 8px;
+    font-style: italic;
+    text-align: center;
+  }
+  /* Touch controls — hidden by default, shown on touch devices */
+  #touch-ui {
+    display: none;
+    width: 100%;
+    max-width: 960px;
+    margin-top: 10px;
+    justify-content: space-between;
+    align-items: flex-end;
+    padding: 0 10px;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  body.is-touch #touch-ui { display: flex; }
+  body.is-touch .desktop-controls { display: none; }
+  #dpad {
+    position: relative;
+    width: 150px;
+    height: 150px;
+  }
+  .touch-btn {
+    background: rgba(58, 46, 26, 0.85);
+    border: 2px solid #5a4828;
+    color: #e8d28c;
+    font-family: 'Georgia', serif;
+    font-size: 22px;
+    font-weight: bold;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.08s, transform 0.08s;
+    position: absolute;
+  }
+  .touch-btn.pressed,
+  .touch-btn:active {
+    background: rgba(120, 92, 40, 0.95);
+    transform: scale(0.95);
+  }
+  #dpad .touch-btn { width: 50px; height: 50px; }
+  #dpad-up    { top: 0;    left: 50px; }
+  #dpad-down  { top: 100px; left: 50px; }
+  #dpad-left  { top: 50px; left: 0; }
+  #dpad-right { top: 50px; left: 100px; }
+  #action-btn {
+    position: static;
+    width: 110px;
+    height: 110px;
+    border-radius: 50%;
+    font-size: 13px;
+    letter-spacing: 2px;
+    font-variant: small-caps;
+    background: rgba(90, 60, 24, 0.9);
+    border: 2px solid #8a6028;
+    color: #ffe8a8;
+    box-shadow: 0 0 18px rgba(232, 210, 140, 0.2);
+  }
+  #action-btn.pressed {
+    background: rgba(160, 110, 40, 0.95);
+  }
+  @media (max-width: 480px) {
+    #title { font-size: 16px; letter-spacing: 3px; margin-bottom: 2px; }
+    #subtitle { font-size: 10px; letter-spacing: 1px; margin-bottom: 6px; }
+    #hud { font-size: 11px; padding: 4px; }
+    #dpad { width: 132px; height: 132px; }
+    #dpad .touch-btn { width: 44px; height: 44px; }
+    #dpad-up    { top: 0;    left: 44px; }
+    #dpad-down  { top: 88px; left: 44px; }
+    #dpad-left  { top: 44px; left: 0; }
+    #dpad-right { top: 44px; left: 88px; }
+    #action-btn { width: 90px; height: 90px; font-size: 11px; }
+  }
+  #message {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: 50%;
+    background: rgba(20, 14, 10, 0.95);
+    border: 1px solid #5a4828;
+    padding: 12px 24px;
+    max-width: min(760px, calc(100vw - 24px));
+    text-align: center;
+    color: #e8e4d4;
+    font-size: 15px;
+    line-height: 1.5;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.4s;
+    z-index: 10;
+  }
+  @media (max-width: 600px) {
+    #message { font-size: 13px; padding: 10px 14px; }
+  }
+  /* Splash overlay (also unlocks iOS audio on tap) */
+  #splash {
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse at center, #1a1208 0%, #050204 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 200;
+    cursor: pointer;
+    padding: 20px;
+    transition: opacity 0.6s;
+  }
+  #splash.fade { opacity: 0; pointer-events: none; }
+  #splash-inner { text-align: center; max-width: 500px; }
+  #splash-title {
+    color: #e8d28c;
+    font-size: 38px;
+    letter-spacing: 8px;
+    font-variant: small-caps;
+    text-shadow: 0 0 30px rgba(232, 210, 140, 0.45);
+    margin-bottom: 10px;
+  }
+  #splash-subtitle {
+    color: #8a8470;
+    font-size: 15px;
+    letter-spacing: 3px;
+    font-style: italic;
+    margin-bottom: 70px;
+  }
+  #splash-cta {
+    color: #e8d28c;
+    font-size: 20px;
+    letter-spacing: 4px;
+    font-variant: small-caps;
+    padding: 14px 28px;
+    margin-bottom: 28px;
+    animation: pulse 1.8s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100% {opacity:.55} 50% {opacity:1} }
+  #splash-note {
+    color: #6c6450;
+    font-size: 12px;
+    font-style: italic;
+    line-height: 1.6;
+  }
+  @media (max-width: 480px) {
+    #splash-title { font-size: 24px; letter-spacing: 5px; }
+    #splash-subtitle { font-size: 12px; margin-bottom: 40px; }
+    #splash-cta { font-size: 15px; padding: 10px 20px; }
+    #splash-note { font-size: 11px; }
+  }
+  /* Mute toggle */
+  #mute-btn {
+    position: fixed;
+    top: max(12px, env(safe-area-inset-top));
+    right: max(12px, env(safe-area-inset-right));
+    z-index: 210;
+    background: rgba(20, 14, 10, 0.85);
+    border: 1px solid #5a4828;
+    color: #e8d28c;
+    font-size: 20px;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    line-height: 1;
+  }
+  #mute-btn:active { background: rgba(60, 40, 16, 0.95); }
+  #message.show { opacity: 1; }
+  #message .speaker {
+    display: block;
+    color: #e8d28c;
+    font-variant: small-caps;
+    letter-spacing: 2px;
+    font-size: 12px;
+    margin-bottom: 4px;
+  }
+  #scripture {
+    font-style: italic;
+    color: #d4c890;
+  }
+</style>
+</head>
+<body>
+<button id="mute-btn" aria-label="Toggle sound">🔊</button>
+<div id="splash">
+  <div id="splash-inner">
+    <div id="splash-title">THE RESTORATION</div>
+    <div id="splash-subtitle">A Journey with Joseph Smith • 1820 – 1830</div>
+    <div id="splash-cta">▸ Tap to Begin ◂</div>
+    <div id="splash-note">Narration and gentle period-style music will play.<br>You can mute anytime with the 🔊 button.</div>
+  </div>
+</div>
+<div id="wrap">
+  <div id="title">THE RESTORATION</div>
+  <div id="subtitle">A Journey with Joseph Smith • 1820 – 1830</div>
+  <div id="hud">
+    <div><span class="label">CHAPTER:</span> <span id="chapter" class="value">I</span> &nbsp; <span id="chapter-name" class="value">The Search</span></div>
+    <div><span class="label">YEAR:</span> <span id="year" class="value">1820</span></div>
+    <div><span class="label">OBJECTIVE:</span> <span id="objective" class="value">—</span></div>
+  </div>
+  <canvas id="game" width="960" height="600"></canvas>
+  <div id="touch-ui">
+    <div id="dpad">
+      <button class="touch-btn" id="dpad-up"    data-key="w" aria-label="Up">▲</button>
+      <button class="touch-btn" id="dpad-left"  data-key="a" aria-label="Left">◀</button>
+      <button class="touch-btn" id="dpad-right" data-key="d" aria-label="Right">▶</button>
+      <button class="touch-btn" id="dpad-down"  data-key="s" aria-label="Down">▼</button>
+    </div>
+    <button class="touch-btn" id="action-btn" data-key=" " aria-label="Action">Act</button>
+  </div>
+  <div class="controls desktop-controls">WASD / ARROWS to move &nbsp;•&nbsp; SPACE or E to interact &nbsp;•&nbsp; ENTER to advance dialogue</div>
+  <div id="message"></div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+
+  const chapterEl = document.getElementById('chapter');
+  const chapterNameEl = document.getElementById('chapter-name');
+  const yearEl = document.getElementById('year');
+  const objectiveEl = document.getElementById('objective');
+  const msgEl = document.getElementById('message');
+
+  // -- Input --
+  const keys = {};
+  const justPressed = {};
+  function pressKey(k) {
+    if (!keys[k]) justPressed[k] = true;
+    keys[k] = true;
+  }
+  function releaseKey(k) { keys[k] = false; }
+  window.addEventListener('keydown', e => {
+    const k = e.key.toLowerCase();
+    pressKey(k);
+    if (['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)) e.preventDefault();
+  });
+  window.addEventListener('keyup', e => { releaseKey(e.key.toLowerCase()); });
+  function consumeJustPressed(k) { const v = justPressed[k]; justPressed[k] = false; return v; }
+
+  // -- Touch controls --
+  const isTouchDevice = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+  if (isTouchDevice) document.body.classList.add('is-touch');
+
+  document.querySelectorAll('.touch-btn').forEach(btn => {
+    const key = btn.dataset.key;
+    const down = (e) => {
+      e.preventDefault();
+      pressKey(key);
+      btn.classList.add('pressed');
+    };
+    const up = (e) => {
+      if (e) e.preventDefault();
+      releaseKey(key);
+      btn.classList.remove('pressed');
+    };
+    btn.addEventListener('touchstart', down, { passive: false });
+    btn.addEventListener('touchend', up, { passive: false });
+    btn.addEventListener('touchcancel', up, { passive: false });
+    btn.addEventListener('mousedown', down);
+    btn.addEventListener('mouseup', up);
+    btn.addEventListener('mouseleave', up);
+    btn.addEventListener('contextmenu', e => e.preventDefault());
+  });
+
+  // Tap on the canvas itself also acts as "advance dialogue / interact"
+  canvas.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    pressKey(' ');
+    setTimeout(() => releaseKey(' '), 80);
+  }, { passive: false });
+
+  // Prevent iOS pinch-zoom / double-tap zoom inside the game area
+  document.addEventListener('gesturestart', e => e.preventDefault());
+  document.addEventListener('dblclick', e => e.preventDefault());
+
+  // ============== AUDIO ENGINE (Web Audio API, fully synthesized) ==============
+  const AudioEngine = (() => {
+    let ctx = null, master = null, musicBus = null, lp = null;
+    let timer = null, profile = null, beatIdx = 0;
+    let muted = localStorage.getItem('restoration-muted') === '1';
+
+    function init() {
+      if (ctx) return;
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        ctx = new AC();
+      } catch (e) { return; }
+      master = ctx.createGain();
+      master.gain.value = muted ? 0 : 0.55;
+      master.connect(ctx.destination);
+      lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 2200;
+      lp.Q.value = 0.6;
+      musicBus = ctx.createGain();
+      musicBus.gain.value = 1.0;
+      musicBus.connect(lp).connect(master);
+    }
+
+    function resume() {
+      if (ctx && ctx.state === 'suspended') ctx.resume();
+    }
+
+    function setMuted(m) {
+      muted = m;
+      if (master && ctx) {
+        master.gain.cancelScheduledValues(ctx.currentTime);
+        master.gain.linearRampToValueAtTime(m ? 0 : 0.55, ctx.currentTime + 0.12);
+      }
+      if (m && window.speechSynthesis) window.speechSynthesis.cancel();
+      localStorage.setItem('restoration-muted', m ? '1' : '0');
+    }
+
+    const VOICES = {
+      bass:   { type: 'triangle', vol: 0.10, atk: 0.6, rel: 1.2, lp: 700 },
+      pad:    { type: 'sine',     vol: 0.045, atk: 1.0, rel: 1.6, lp: 1400 },
+      melody: { type: 'triangle', vol: 0.07, atk: 0.08, rel: 0.6, lp: 2400 },
+      bell:   { type: 'sine',     vol: 0.08, atk: 0.005, rel: 2.4, lp: 3600 },
+    };
+
+    function midiToFreq(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+
+    function playNote(midi, when, lenSec, voice) {
+      if (!ctx) return;
+      const o = ctx.createOscillator();
+      o.type = voice.type;
+      o.frequency.value = midiToFreq(midi);
+      const o2 = ctx.createOscillator();
+      o2.type = voice.type;
+      o2.frequency.value = midiToFreq(midi);
+      o2.detune.value = 7; // gentle chorus
+      const f = ctx.createBiquadFilter();
+      f.type = 'lowpass';
+      f.frequency.value = voice.lp;
+      f.Q.value = 0.5;
+      const g = ctx.createGain();
+      const peak = voice.vol;
+      g.gain.setValueAtTime(0, when);
+      g.gain.linearRampToValueAtTime(peak, when + voice.atk);
+      const sustainEnd = Math.max(when + voice.atk + 0.05, when + lenSec);
+      g.gain.linearRampToValueAtTime(peak * 0.7, sustainEnd);
+      g.gain.linearRampToValueAtTime(0, sustainEnd + voice.rel);
+      o.connect(g);
+      o2.connect(g);
+      g.connect(f).connect(musicBus);
+      o.start(when);
+      o2.start(when);
+      const stopAt = sustainEnd + voice.rel + 0.05;
+      o.stop(stopAt);
+      o2.stop(stopAt);
+    }
+
+    function scheduleBeat() {
+      if (!profile || !ctx || muted) { beatIdx++; return; }
+      const beat = beatIdx % profile.beats;
+      const beatSec = 60 / profile.bpm;
+      const now = ctx.currentTime + 0.05;
+      for (const partName in profile.parts) {
+        const voice = VOICES[partName] || VOICES.pad;
+        for (const n of profile.parts[partName]) {
+          if (n[0] === beat) {
+            playNote(n[1], now, n[2] * beatSec, voice);
+          }
+        }
+      }
+      beatIdx++;
+    }
+
+    function playScene(p) {
+      if (timer) { clearInterval(timer); timer = null; }
+      profile = p;
+      beatIdx = 0;
+      if (!profile || !ctx) return;
+      resume();
+      const beatSec = 60 / profile.bpm;
+      scheduleBeat();
+      timer = setInterval(scheduleBeat, beatSec * 1000);
+    }
+
+    function stop() {
+      if (timer) { clearInterval(timer); timer = null; }
+      profile = null;
+    }
+
+    return { init, resume, playScene, stop, setMuted, isMuted: () => muted };
+  })();
+
+  // ============== SPEECH / NARRATION ==============
+  const Speech = (() => {
+    let voices = [];
+    function load() {
+      if (window.speechSynthesis) voices = window.speechSynthesis.getVoices() || [];
+    }
+    if (window.speechSynthesis) {
+      load();
+      window.speechSynthesis.addEventListener('voiceschanged', load);
+    }
+    function pickVoice(prefer) {
+      if (!voices.length) return null;
+      const en = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith('en'));
+      const pool = en.length ? en : voices;
+      for (const p of prefer) {
+        const v = pool.find(x => x.name.toLowerCase().includes(p));
+        if (v) return v;
+      }
+      return pool[0];
+    }
+    function speak(speaker, text) {
+      if (!window.speechSynthesis || AudioEngine.isMuted()) return;
+      window.speechSynthesis.cancel();
+      const clean = String(text || '').replace(/<[^>]*>/g, ' ').replace(/&[a-z]+;/g, ' ').replace(/\s+/g, ' ').trim();
+      if (!clean) return;
+      const u = new SpeechSynthesisUtterance(clean);
+      let pitch = 0.95, rate = 0.95;
+      let prefer = ['daniel', 'alex', 'fred', 'tom', 'male'];
+      if (speaker === 'Emma' || speaker === 'Emma Hale') {
+        pitch = 1.18; rate = 1.0;
+        prefer = ['samantha', 'karen', 'victoria', 'fiona', 'moira', 'female'];
+      } else if (speaker === 'Moroni' || speaker === 'The Father') {
+        pitch = 0.7; rate = 0.82;
+        prefer = ['daniel', 'alex', 'fred', 'male'];
+      } else if (speaker && /Preacher/i.test(speaker)) {
+        pitch = 1.0; rate = 1.05;
+      } else if (speaker === 'James 1:5' || speaker === 'Title Page (translated)') {
+        pitch = 0.92; rate = 0.85;
+      } else if (speaker === 'Joseph') {
+        pitch = 0.95; rate = 0.95;
+      } else if (!speaker) {
+        pitch = 1.0; rate = 0.95;
+      }
+      const v = pickVoice(prefer);
+      if (v) u.voice = v;
+      u.pitch = Math.max(0.1, Math.min(2, pitch));
+      u.rate = Math.max(0.5, Math.min(1.5, rate));
+      u.volume = 0.95;
+      window.speechSynthesis.speak(u);
+    }
+    function stop() { if (window.speechSynthesis) window.speechSynthesis.cancel(); }
+    return { speak, stop };
+  })();
+
+  // ============== SCENE MUSIC PROFILES ==============
+  // Each part has notes: [beat, midiPitch, lengthInBeats]
+  const MUSIC = {
+    // Scene 1 — Searching for truth: A minor folk, slow & contemplative
+    searching: {
+      bpm: 50, beats: 16,
+      parts: {
+        bass:   [[0,45,8],[8,41,4],[12,43,4]],
+        pad:    [[0,57,8],[0,60,8],[0,64,8], [8,53,4],[8,57,4],[8,60,4], [12,55,4],[12,59,4],[12,62,4]],
+        melody: [[2,72,1.5],[4,71,1],[6,69,2], [10,68,1.5],[12,67,1.5],[14,69,2]],
+      },
+    },
+    // Scene 2 — Sacred Grove: D major, peaceful with light bells
+    grove: {
+      bpm: 48, beats: 16,
+      parts: {
+        bass:   [[0,38,8],[8,33,4],[12,43,4]],
+        pad:    [[0,62,8],[0,66,8],[0,69,8], [8,57,4],[8,61,4],[8,64,4], [12,55,4],[12,59,4],[12,62,4]],
+        bell:   [[0,74,2],[4,78,2],[8,81,3],[12,78,2],[14,74,2]],
+      },
+    },
+    // Scene 3 — Moroni: F# minor, ethereal high shimmer
+    moroni: {
+      bpm: 44, beats: 16,
+      parts: {
+        bass:   [[0,42,16]],
+        pad:    [[0,66,8],[0,69,8],[0,73,8], [8,68,8],[8,71,8],[8,75,8]],
+        bell:   [[2,81,2],[5,85,2],[8,78,2],[11,85,2],[13,81,3]],
+      },
+    },
+    // Scene 4 — Cumorah: E minor, solemn slow ascent
+    cumorah: {
+      bpm: 46, beats: 16,
+      parts: {
+        bass:   [[0,40,4],[4,41,4],[8,43,4],[12,40,4]],
+        pad:    [[0,64,4],[0,67,4],[0,71,4], [4,65,4],[4,69,4],[4,72,4], [8,67,4],[8,71,4],[8,74,4], [12,64,4],[12,67,4],[12,71,4]],
+        melody: [[2,76,2],[6,77,2],[10,79,2],[14,76,2]],
+      },
+    },
+    // Scene 5 — Emma: G major warm folk, lilting
+    emma: {
+      bpm: 64, beats: 16,
+      parts: {
+        bass:   [[0,43,4],[4,40,4],[8,45,4],[12,43,4]],
+        pad:    [[0,67,4],[0,71,4],[0,74,4], [4,64,4],[4,67,4],[4,71,4], [8,69,4],[8,72,4],[8,76,4], [12,67,4],[12,71,4],[12,74,4]],
+        melody: [[0,79,1],[2,76,1],[4,79,1],[6,81,2], [8,83,1],[10,81,1],[12,79,2],[14,76,2]],
+      },
+    },
+    // Scene 6 — Translation: D major, hopeful hymn
+    translation: {
+      bpm: 60, beats: 16,
+      parts: {
+        bass:   [[0,38,4],[4,43,4],[8,45,4],[12,38,4]],
+        pad:    [[0,62,4],[0,66,4],[0,69,4], [4,67,4],[4,71,4],[4,74,4], [8,69,4],[8,73,4],[8,76,4], [12,62,4],[12,66,4],[12,69,4]],
+        melody: [[0,74,2],[2,73,1],[3,71,1],[4,73,2],[6,71,2], [8,69,2],[10,71,1],[11,73,1],[12,74,4]],
+      },
+    },
+  };
+
+  // -- Dialogue queue --
+  let dialogueQueue = [];
+  let dialogueActive = false;
+  let dialogueTimer = 0;
+  function showLine(speaker, text, opts = {}) {
+    dialogueQueue.push({ speaker, text, scripture: opts.scripture, hold: opts.hold || 0 });
+  }
+  function showMessageTransient(text, duration = 2200) {
+    msgEl.innerHTML = text;
+    msgEl.classList.add('show');
+    dialogueTimer = duration;
+    dialogueActive = false;
+    Speech.speak(null, text);
+  }
+  function advanceDialogue() {
+    if (dialogueQueue.length === 0) {
+      msgEl.classList.remove('show');
+      dialogueActive = false;
+      if (currentScene && currentScene.onDialogueDone) {
+        const cb = currentScene.onDialogueDone;
+        currentScene.onDialogueDone = null;
+        cb();
+      }
+      return;
+    }
+    const line = dialogueQueue.shift();
+    let html = '';
+    if (line.speaker) html += `<span class="speaker">${line.speaker}</span>`;
+    if (line.scripture) html += `<span id="scripture">${line.text}</span>`;
+    else html += line.text;
+    msgEl.innerHTML = html;
+    msgEl.classList.add('show');
+    dialogueActive = true;
+    Speech.speak(line.speaker, line.text);
+  }
+  function updateDialogueInput(dt) {
+    if (dialogueActive) {
+      if (consumeJustPressed('enter') || consumeJustPressed(' ')) {
+        advanceDialogue();
+      }
+    } else if (dialogueTimer > 0) {
+      dialogueTimer -= dt;
+      if (dialogueTimer <= 0) msgEl.classList.remove('show');
+    }
+  }
+
+  // -- Player --
+  const player = {
+    x: W / 2, y: H / 2,
+    speed: 2.4,
+    facing: 1,
+    bob: 0,
+    moving: false,
+    color: '#d4c490',
+    // simple silhouette of a young man in early-1800s dress
+  };
+
+  function drawPerson(x, y, opts = {}) {
+    const coat = opts.coat || '#3a2818';
+    const shirt = opts.shirt || '#d4c490';
+    const pants = opts.pants || '#2a1e12';
+    const hair = opts.hair || '#5a3818';
+    const skin = opts.skin || '#e8c898';
+    const scale = opts.scale || 1;
+    const facing = opts.facing || 1;
+    const bobY = Math.sin(opts.bob || 0) * 1.5 * (opts.moving ? 1 : 0.2);
+
+    ctx.save();
+    ctx.translate(x, y + bobY);
+    ctx.scale(scale, scale);
+
+    // shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.beginPath(); ctx.ellipse(0, 22, 10, 3, 0, 0, Math.PI * 2); ctx.fill();
+
+    // legs
+    ctx.fillStyle = pants;
+    ctx.fillRect(-5, 6, 4, 16);
+    ctx.fillRect(1, 6, 4, 16);
+
+    // coat / body
+    ctx.fillStyle = coat;
+    ctx.beginPath();
+    ctx.moveTo(-9, -4);
+    ctx.lineTo(9, -4);
+    ctx.lineTo(7, 10);
+    ctx.lineTo(-7, 10);
+    ctx.closePath();
+    ctx.fill();
+
+    // shirt collar / cravat
+    ctx.fillStyle = shirt;
+    ctx.beginPath();
+    ctx.moveTo(-3, -4);
+    ctx.lineTo(3, -4);
+    ctx.lineTo(2, 2);
+    ctx.lineTo(-2, 2);
+    ctx.closePath();
+    ctx.fill();
+
+    // head
+    ctx.fillStyle = skin;
+    ctx.beginPath(); ctx.arc(0, -10, 6, 0, Math.PI * 2); ctx.fill();
+
+    // hair
+    ctx.fillStyle = hair;
+    ctx.beginPath();
+    ctx.arc(0, -12, 6, Math.PI, 0);
+    ctx.lineTo(5, -10);
+    ctx.lineTo(-5, -10);
+    ctx.closePath();
+    ctx.fill();
+    // side hair
+    ctx.beginPath(); ctx.arc(-4 * facing, -9, 2, 0, Math.PI * 2); ctx.fill();
+
+    // eyes (tiny)
+    ctx.fillStyle = '#1a1a14';
+    ctx.fillRect(-2 + facing * 0.5, -10, 1, 1.4);
+    ctx.fillRect(1 + facing * 0.5, -10, 1, 1.4);
+
+    ctx.restore();
+  }
+
+  function drawWoman(x, y, opts = {}) {
+    const dress = opts.dress || '#6a4a6a';
+    const apron = opts.apron || '#e8d8b8';
+    const hair = opts.hair || '#3a2410';
+    const skin = opts.skin || '#e8c898';
+    const scale = opts.scale || 1;
+    const bonnet = opts.bonnet !== false;
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.beginPath(); ctx.ellipse(0, 22, 12, 3, 0, 0, Math.PI * 2); ctx.fill();
+
+    // dress (long)
+    ctx.fillStyle = dress;
+    ctx.beginPath();
+    ctx.moveTo(-8, -4);
+    ctx.lineTo(8, -4);
+    ctx.lineTo(11, 22);
+    ctx.lineTo(-11, 22);
+    ctx.closePath();
+    ctx.fill();
+
+    // apron
+    ctx.fillStyle = apron;
+    ctx.beginPath();
+    ctx.moveTo(-5, -2);
+    ctx.lineTo(5, -2);
+    ctx.lineTo(7, 20);
+    ctx.lineTo(-7, 20);
+    ctx.closePath();
+    ctx.fill();
+
+    // head
+    ctx.fillStyle = skin;
+    ctx.beginPath(); ctx.arc(0, -10, 6, 0, Math.PI * 2); ctx.fill();
+
+    // hair pulled back
+    ctx.fillStyle = hair;
+    ctx.beginPath();
+    ctx.arc(0, -12, 6, Math.PI, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    if (bonnet) {
+      ctx.fillStyle = '#e8d8b8';
+      ctx.beginPath();
+      ctx.arc(0, -13, 7, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // eyes
+    ctx.fillStyle = '#1a1a14';
+    ctx.fillRect(-2, -10, 1, 1.4);
+    ctx.fillRect(1, -10, 1, 1.4);
+
+    ctx.restore();
+  }
+
+  function drawLightFigure(x, y, opts = {}) {
+    // A figure of light — rendered as soft radiance, no facial detail (reverent abstraction)
+    const t = opts.t || 0;
+    const scale = opts.scale || 1;
+    const intensity = opts.intensity || 1;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    // outer glow
+    const r1 = 70 + Math.sin(t * 0.003) * 4;
+    const g = ctx.createRadialGradient(0, 0, 4, 0, 0, r1);
+    g.addColorStop(0, `rgba(255, 248, 220, ${0.95 * intensity})`);
+    g.addColorStop(0.3, `rgba(255, 236, 180, ${0.55 * intensity})`);
+    g.addColorStop(0.7, `rgba(255, 220, 140, ${0.18 * intensity})`);
+    g.addColorStop(1, `rgba(255, 220, 140, 0)`);
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(0, 0, r1, 0, Math.PI * 2); ctx.fill();
+    // bright core (humanlike form, but abstracted)
+    ctx.fillStyle = `rgba(255, 252, 230, ${0.9 * intensity})`;
+    ctx.beginPath();
+    ctx.ellipse(0, 6, 9, 18, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(0, -12, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawTree(x, y, opts = {}) {
+    const h = opts.h || 90;
+    const w = opts.w || 60;
+    const trunk = opts.trunk || '#3a2410';
+    const leaves = opts.leaves || '#2a4a28';
+    ctx.fillStyle = trunk;
+    ctx.fillRect(x - 5, y - h * 0.45, 10, h * 0.45);
+    // canopy clusters
+    ctx.fillStyle = leaves;
+    for (let i = 0; i < 5; i++) {
+      const cx = x + Math.cos(i * 1.3) * w * 0.35;
+      const cy = y - h + Math.sin(i * 1.7) * 10;
+      ctx.beginPath(); ctx.arc(cx, cy, w * 0.4, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = opts.highlight || '#3a6a38';
+    ctx.beginPath(); ctx.arc(x - w * 0.2, y - h + 4, w * 0.25, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // ============== SCENES ==============
+  let currentScene = null;
+  let sceneStartTime = 0;
+  let globalTime = 0;
+
+  function loadScene(scene) {
+    currentScene = scene;
+    sceneStartTime = globalTime;
+    dialogueQueue = [];
+    dialogueActive = false;
+    msgEl.classList.remove('show');
+    Speech.stop();
+    chapterEl.textContent = scene.chapterRoman;
+    chapterNameEl.textContent = scene.chapterName;
+    yearEl.textContent = scene.year;
+    objectiveEl.textContent = scene.objective;
+    if (scene.musicProfile) AudioEngine.playScene(scene.musicProfile);
+    if (scene.init) scene.init();
+  }
+
+  function nearPlayer(x, y, r) {
+    return Math.hypot(player.x - x, player.y - y) < r;
+  }
+
+  function movePlayer() {
+    let dx = 0, dy = 0;
+    if (keys['w'] || keys['arrowup']) dy -= 1;
+    if (keys['s'] || keys['arrowdown']) dy += 1;
+    if (keys['a'] || keys['arrowleft']) { dx -= 1; player.facing = -1; }
+    if (keys['d'] || keys['arrowright']) { dx += 1; player.facing = 1; }
+    if (dx !== 0 && dy !== 0) { dx *= 0.707; dy *= 0.707; }
+    player.moving = (dx !== 0 || dy !== 0);
+    if (player.moving) player.bob += 0.2;
+    player.x += dx * player.speed;
+    player.y += dy * player.speed;
+    player.x = Math.max(20, Math.min(W - 20, player.x));
+    player.y = Math.max(60, Math.min(H - 20, player.y));
+  }
+
+  // ----- Scene 1: The Search for Truth -----
+  const scene1 = {
+    chapterRoman: 'I',
+    chapterName: 'The Search for Truth',
+    year: '1820 • Palmyra, New York',
+    objective: 'Visit each preacher, then read the Bible',
+    state: { visited: { meth: false, bap: false, pres: false }, bibleRead: false, prayed: false },
+    init() {
+      player.x = W / 2; player.y = H - 80;
+      showLine('Joseph', 'There was in the place where we lived an unusual excitement on the subject of religion...');
+      showLine('Joseph', 'Some crying, "Lo, here!" and others, "Lo, there!" My mind was called up to serious reflection.');
+      showLine(null, 'Visit each minister to hear their teachings, then read the family Bible on the table.');
+      advanceDialogue();
+    },
+    update() {
+      movePlayer();
+      // interact zones
+      if (consumeJustPressed(' ') || consumeJustPressed('e') || consumeJustPressed('enter')) {
+        if (!dialogueActive) {
+          if (nearPlayer(160, 220, 50) && !scene1.state.visited.meth) {
+            scene1.state.visited.meth = true;
+            showLine('Methodist Preacher', 'Repent! Salvation comes by grace through faith — join with us!');
+            advanceDialogue();
+          } else if (nearPlayer(W/2, 200, 50) && !scene1.state.visited.bap) {
+            scene1.state.visited.bap = true;
+            showLine('Baptist Preacher', 'Be baptized by immersion, brother! Only our way is correct!');
+            advanceDialogue();
+          } else if (nearPlayer(W - 160, 220, 50) && !scene1.state.visited.pres) {
+            scene1.state.visited.pres = true;
+            showLine('Presbyterian Preacher', 'No — the elect alone are saved! Heed our doctrine!');
+            advanceDialogue();
+          } else if (nearPlayer(W/2, H - 140, 60) && !scene1.state.bibleRead && allVisited()) {
+            scene1.state.bibleRead = true;
+            showLine('Joseph', 'In the midst of this war of words, I often said to myself: What is to be done?');
+            showLine('Joseph', 'While reading the Epistle of James, first chapter and fifth verse...');
+            showLine('James 1:5', '"If any of you lack wisdom, let him ask of God, that giveth to all men liberally, and upbraideth not; and it shall be given him."', { scripture: true });
+            showLine('Joseph', 'Never did any passage of scripture come with more power to the heart of man than this did at this time to mine.');
+            showLine(null, 'Travel to the grove of trees in the next chapter to pray.');
+            currentScene.onDialogueDone = () => loadScene(scene2);
+            advanceDialogue();
+          } else if (!allVisited()) {
+            showMessageTransient('Visit each of the three preachers first.', 1800);
+          }
+        }
+      }
+    },
+    draw(t) {
+      // dawn-lit village scene
+      const sky = ctx.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, '#5a4a6a');
+      sky.addColorStop(0.6, '#a88a7a');
+      sky.addColorStop(1, '#d4b890');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, H);
+      // distant hills
+      ctx.fillStyle = '#3a3a4a';
+      ctx.beginPath();
+      ctx.moveTo(0, 280);
+      for (let i = 0; i <= W; i += 40) ctx.lineTo(i, 280 + Math.sin(i * 0.01) * 30);
+      ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+      // ground
+      ctx.fillStyle = '#6a5a3a';
+      ctx.fillRect(0, 360, W, H - 360);
+      // path
+      ctx.fillStyle = '#8a7a5a';
+      ctx.beginPath();
+      ctx.moveTo(W/2 - 20, 360);
+      ctx.lineTo(W/2 + 20, 360);
+      ctx.lineTo(W/2 + 60, H);
+      ctx.lineTo(W/2 - 60, H);
+      ctx.closePath(); ctx.fill();
+
+      // three churches
+      drawChurch(160, 270, !scene1.state.visited.meth);
+      drawChurch(W/2, 250, !scene1.state.visited.bap);
+      drawChurch(W - 160, 270, !scene1.state.visited.pres);
+
+      // preacher figures
+      drawPerson(160, 310, { coat: '#1a1410', shirt: '#e8e4d4', pants: '#1a1410', bob: t * 0.003 });
+      drawPerson(W/2, 290, { coat: '#2a2418', shirt: '#e8e4d4', pants: '#2a2418', bob: t * 0.003 + 1 });
+      drawPerson(W - 160, 310, { coat: '#1a1820', shirt: '#e8e4d4', pants: '#1a1820', bob: t * 0.003 + 2 });
+
+      // labels
+      ctx.fillStyle = '#e8d28c';
+      ctx.font = '12px Georgia';
+      ctx.textAlign = 'center';
+      ctx.fillText('Methodist', 160, 200);
+      ctx.fillText('Baptist', W/2, 180);
+      ctx.fillText('Presbyterian', W - 160, 200);
+      ctx.textAlign = 'left';
+
+      // bible table at bottom
+      ctx.fillStyle = '#4a3018';
+      ctx.fillRect(W/2 - 40, H - 130, 80, 30);
+      ctx.fillStyle = '#3a2410';
+      ctx.fillRect(W/2 - 38, H - 100, 6, 30);
+      ctx.fillRect(W/2 + 32, H - 100, 6, 30);
+      // bible
+      ctx.fillStyle = '#5a2418';
+      ctx.fillRect(W/2 - 16, H - 138, 32, 12);
+      ctx.fillStyle = '#e8d28c';
+      ctx.fillRect(W/2 - 1, H - 134, 2, 6);
+      if (allVisited() && !scene1.state.bibleRead) {
+        const pulse = 0.5 + 0.5 * Math.sin(t * 0.004);
+        ctx.strokeStyle = `rgba(232, 210, 140, ${pulse})`;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(W/2 - 20, H - 142, 40, 18);
+        ctx.fillStyle = '#e8d28c';
+        ctx.font = '11px Georgia';
+        ctx.textAlign = 'center';
+        ctx.fillText('the Bible', W/2, H - 150);
+        ctx.textAlign = 'left';
+      }
+
+      // player
+      drawPerson(player.x, player.y, { coat: '#4a3a2a', shirt: '#e8d4a8', pants: '#2a1e12', hair: '#a88458', bob: player.bob, moving: player.moving, facing: player.facing });
+
+      // interact hint
+      drawInteractHint(t);
+    },
+  };
+  function allVisited() {
+    return scene1.state.visited.meth && scene1.state.visited.bap && scene1.state.visited.pres;
+  }
+  function drawChurch(x, y, available) {
+    ctx.save();
+    ctx.translate(x, y);
+    // body
+    ctx.fillStyle = '#5a4a3a';
+    ctx.fillRect(-40, -30, 80, 60);
+    // roof
+    ctx.fillStyle = '#3a2818';
+    ctx.beginPath();
+    ctx.moveTo(-44, -30);
+    ctx.lineTo(0, -60);
+    ctx.lineTo(44, -30);
+    ctx.closePath(); ctx.fill();
+    // steeple
+    ctx.fillStyle = '#5a4a3a';
+    ctx.fillRect(-5, -90, 10, 30);
+    ctx.fillStyle = '#3a2818';
+    ctx.beginPath();
+    ctx.moveTo(-8, -90); ctx.lineTo(0, -110); ctx.lineTo(8, -90); ctx.closePath(); ctx.fill();
+    // door
+    ctx.fillStyle = '#2a1810';
+    ctx.fillRect(-8, 0, 16, 30);
+    // window
+    ctx.fillStyle = available ? '#e8d28c' : '#3a2818';
+    ctx.fillRect(-25, -15, 12, 18);
+    ctx.fillRect(13, -15, 12, 18);
+    ctx.restore();
+  }
+
+  function drawInteractHint(t) {
+    // when near an interactable, show prompt
+    let near = false;
+    if (currentScene === scene1) {
+      if (!dialogueActive) {
+        if ((nearPlayer(160, 220, 50) && !scene1.state.visited.meth) ||
+            (nearPlayer(W/2, 200, 50) && !scene1.state.visited.bap) ||
+            (nearPlayer(W - 160, 220, 50) && !scene1.state.visited.pres) ||
+            (nearPlayer(W/2, H - 140, 60) && !scene1.state.bibleRead && allVisited())) {
+          near = true;
+        }
+      }
+    }
+    if (near) {
+      const pulse = 0.5 + 0.5 * Math.sin(t * 0.006);
+      ctx.fillStyle = `rgba(232, 210, 140, ${pulse})`;
+      ctx.font = '12px Georgia';
+      ctx.textAlign = 'center';
+      ctx.fillText('[ SPACE to speak ]', player.x, player.y - 32);
+      ctx.textAlign = 'left';
+    }
+  }
+
+  // ----- Scene 2: The Sacred Grove / First Vision -----
+  const scene2 = {
+    chapterRoman: 'II',
+    chapterName: 'The Sacred Grove',
+    year: 'Spring 1820',
+    objective: 'Walk into the grove and kneel to pray',
+    state: { kneeling: false, prayerStart: 0, dark: 0, light: 0, vision: 0, done: false },
+    init() {
+      player.x = W / 2; player.y = H - 60;
+      showLine('Joseph', 'It was on the morning of a beautiful, clear day, early in the spring of eighteen hundred and twenty.');
+      showLine('Joseph', 'I retired to the woods to make the attempt. I had never as yet made the attempt to pray vocally.');
+      showLine(null, 'Walk north into the clearing of trees.');
+      advanceDialogue();
+    },
+    update() {
+      if (!scene2.state.kneeling) {
+        movePlayer();
+        // reach the clearing
+        if (player.y < 280 && Math.abs(player.x - W/2) < 60 && !dialogueActive) {
+          if (consumeJustPressed(' ') || consumeJustPressed('e') || consumeJustPressed('enter')) {
+            scene2.state.kneeling = true;
+            scene2.state.prayerStart = globalTime;
+            showLine('Joseph', 'I kneeled down and began to offer up the desires of my heart to God.');
+            advanceDialogue();
+          }
+        }
+      } else {
+        // progress through prayer, darkness, then light
+        const elapsed = globalTime - scene2.state.prayerStart;
+        if (elapsed > 2000 && scene2.state.dark === 0) {
+          scene2.state.dark = globalTime;
+          showLine('Joseph', 'Immediately I was seized upon by some power which entirely overcame me...');
+          showLine('Joseph', 'Thick darkness gathered around me, and it seemed to me for a time as if I were doomed to sudden destruction.');
+          advanceDialogue();
+        }
+        if (scene2.state.dark && (globalTime - scene2.state.dark) > 1000 && scene2.state.light === 0 && dialogueQueue.length === 0 && !dialogueActive) {
+          scene2.state.light = globalTime;
+          showLine('Joseph', 'Just at this moment of great alarm, I saw a pillar of light exactly over my head...');
+          showLine('Joseph', '...above the brightness of the sun, which descended gradually until it fell upon me.');
+          advanceDialogue();
+        }
+        if (scene2.state.light && (globalTime - scene2.state.light) > 1500 && scene2.state.vision === 0 && dialogueQueue.length === 0 && !dialogueActive) {
+          scene2.state.vision = globalTime;
+          showLine('Joseph', 'When the light rested upon me, I saw two Personages, whose brightness and glory defy all description...');
+          showLine('Joseph', 'One of them spake unto me, calling me by name, and said, pointing to the other —');
+          showLine('The Father', '"This is My Beloved Son. Hear Him!"', { scripture: true });
+          showLine('Joseph', 'I asked which of all the sects was right, that I might know which to join.');
+          showLine('Joseph', 'I was answered that I must join none of them — that the fulness of the gospel would be made known to me in due time.');
+          showLine(null, 'A new chapter begins three years later...');
+          currentScene.onDialogueDone = () => loadScene(scene3);
+          advanceDialogue();
+        }
+      }
+    },
+    draw(t) {
+      // grove background
+      const sky = ctx.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, '#8aaad4');
+      sky.addColorStop(0.5, '#b8c8e0');
+      sky.addColorStop(1, '#3a4a2a');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, H);
+      // ground
+      ctx.fillStyle = '#3a4a2a';
+      ctx.fillRect(0, 380, W, H - 380);
+      ctx.fillStyle = '#4a5a3a';
+      for (let i = 0; i < 30; i++) {
+        const x = (i * 73) % W;
+        const y = 400 + (i * 31) % (H - 410);
+        ctx.fillRect(x, y, 3, 6);
+      }
+      // background trees (back row)
+      for (let i = 0; i < 9; i++) {
+        const tx = 60 + i * 110;
+        if (i === 4) continue; // gap for clearing
+        drawTree(tx, 380, { h: 130, w: 70, leaves: '#1a3a18' });
+      }
+      // foreground trees (front row, sides)
+      drawTree(80, H - 20, { h: 200, w: 100, leaves: '#2a4a28', highlight: '#4a6a38' });
+      drawTree(W - 80, H - 20, { h: 200, w: 100, leaves: '#2a4a28', highlight: '#4a6a38' });
+      drawTree(160, H - 30, { h: 160, w: 80, leaves: '#1a3a18' });
+      drawTree(W - 160, H - 30, { h: 160, w: 80, leaves: '#1a3a18' });
+
+      // darkness overlay during the "dark" beat
+      if (scene2.state.dark && !scene2.state.light) {
+        const since = (globalTime - scene2.state.dark) / 1000;
+        const alpha = Math.min(0.85, since * 0.7);
+        ctx.fillStyle = `rgba(0,0,0,${alpha})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      // pillar of light
+      if (scene2.state.light) {
+        const since = Math.min(1, (globalTime - scene2.state.light) / 1800);
+        const beamX = W / 2;
+        const grad = ctx.createLinearGradient(beamX, 0, beamX, H);
+        grad.addColorStop(0, `rgba(255, 252, 220, ${0.0})`);
+        grad.addColorStop(0.4, `rgba(255, 248, 200, ${0.6 * since})`);
+        grad.addColorStop(1, `rgba(255, 240, 180, ${0.85 * since})`);
+        ctx.save();
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(beamX - 40, 0);
+        ctx.lineTo(beamX + 40, 0);
+        ctx.lineTo(beamX + 80, H);
+        ctx.lineTo(beamX - 80, H);
+        ctx.closePath();
+        ctx.fill();
+        // halo at ground
+        const halo = ctx.createRadialGradient(beamX, 360, 10, beamX, 360, 240);
+        halo.addColorStop(0, `rgba(255, 248, 200, ${0.6 * since})`);
+        halo.addColorStop(1, 'rgba(255, 248, 200, 0)');
+        ctx.fillStyle = halo;
+        ctx.beginPath(); ctx.arc(beamX, 360, 240, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+
+      // two Personages appear
+      if (scene2.state.vision) {
+        const since = Math.min(1, (globalTime - scene2.state.vision) / 1500);
+        drawLightFigure(W/2 - 36, 230, { t, scale: 1.1, intensity: since });
+        drawLightFigure(W/2 + 36, 230, { t, scale: 1.1, intensity: since });
+      }
+
+      // Joseph kneeling or walking
+      if (scene2.state.kneeling) {
+        // simple kneeling silhouette: shifted down
+        ctx.save();
+        ctx.translate(W/2, 340);
+        ctx.fillStyle = 'rgba(0,0,0,0.35)';
+        ctx.beginPath(); ctx.ellipse(0, 26, 16, 4, 0, 0, Math.PI * 2); ctx.fill();
+        // legs folded
+        ctx.fillStyle = '#2a1e12';
+        ctx.fillRect(-10, 14, 20, 10);
+        // body bent forward
+        ctx.fillStyle = '#4a3a2a';
+        ctx.beginPath();
+        ctx.moveTo(-8, -2); ctx.lineTo(8, -2); ctx.lineTo(10, 14); ctx.lineTo(-10, 14);
+        ctx.closePath(); ctx.fill();
+        // head bowed
+        ctx.fillStyle = '#e8c898';
+        ctx.beginPath(); ctx.arc(0, -8, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#a88458';
+        ctx.beginPath(); ctx.arc(0, -10, 6, Math.PI, 0); ctx.fill();
+        ctx.restore();
+      } else {
+        drawPerson(player.x, player.y, { coat: '#4a3a2a', shirt: '#e8d4a8', pants: '#2a1e12', hair: '#a88458', bob: player.bob, moving: player.moving, facing: player.facing });
+      }
+
+      // hint
+      if (!scene2.state.kneeling && player.y < 280 && Math.abs(player.x - W/2) < 60 && !dialogueActive) {
+        const pulse = 0.5 + 0.5 * Math.sin(t * 0.006);
+        ctx.fillStyle = `rgba(232, 210, 140, ${pulse})`;
+        ctx.font = '12px Georgia';
+        ctx.textAlign = 'center';
+        ctx.fillText('[ SPACE to kneel and pray ]', W/2, 260);
+        ctx.textAlign = 'left';
+      }
+    },
+  };
+
+  // ----- Scene 3: The Visit of Moroni -----
+  const scene3 = {
+    chapterRoman: 'III',
+    chapterName: 'The Visit of Moroni',
+    year: 'September 21, 1823',
+    objective: 'Lie down to rest, then witness the angel',
+    state: { inBed: false, lieTime: 0, glow: 0, moroni: 0, done: false },
+    init() {
+      player.x = 240; player.y = 380;
+      showLine('Joseph', 'On the evening of the 21st of September, I betook myself to prayer and supplication.');
+      showLine('Joseph', 'While I was thus in the act of calling upon God, I discovered a light appearing in my room...');
+      showLine(null, 'Walk to the bed and press SPACE to rest.');
+      advanceDialogue();
+    },
+    update() {
+      if (!scene3.state.inBed) {
+        movePlayer();
+        if (nearPlayer(700, 380, 60) && !dialogueActive) {
+          if (consumeJustPressed(' ') || consumeJustPressed('e') || consumeJustPressed('enter')) {
+            scene3.state.inBed = true;
+            scene3.state.lieTime = globalTime;
+          }
+        }
+      } else {
+        const elapsed = globalTime - scene3.state.lieTime;
+        if (elapsed > 1200 && scene3.state.glow === 0) {
+          scene3.state.glow = globalTime;
+          showLine('Joseph', 'A personage appeared at my bedside, standing in the air, for his feet did not touch the floor.');
+          advanceDialogue();
+        }
+        if (scene3.state.glow && (globalTime - scene3.state.glow) > 1200 && scene3.state.moroni === 0 && !dialogueActive && dialogueQueue.length === 0) {
+          scene3.state.moroni = globalTime;
+          showLine('Moroni', 'I am a messenger sent from the presence of God. My name is Moroni.', { scripture: true });
+          showLine('Moroni', 'God has a work for thee to do. There is a book deposited, written upon gold plates...');
+          showLine('Moroni', '...giving an account of the former inhabitants of this continent, and the source from whence they sprang.');
+          showLine('Moroni', 'Also two stones in silver bows — called the Urim and Thummim — prepared for the purpose of translating the book.');
+          showLine('Joseph', 'He showed me, in vision, the place where the plates were deposited. The Hill Cumorah.');
+          showLine(null, 'Travel to the Hill Cumorah.');
+          currentScene.onDialogueDone = () => loadScene(scene4);
+          advanceDialogue();
+        }
+      }
+    },
+    draw(t) {
+      // nighttime bedroom
+      ctx.fillStyle = '#0a0a18';
+      ctx.fillRect(0, 0, W, H);
+      // window with moonlight
+      ctx.fillStyle = '#1a2a4a';
+      ctx.fillRect(420, 100, 120, 140);
+      ctx.fillStyle = '#3a5a8a';
+      ctx.fillRect(424, 104, 52, 132);
+      ctx.fillRect(484, 104, 52, 132);
+      // moon
+      ctx.fillStyle = '#e8d8b8';
+      ctx.beginPath(); ctx.arc(460, 150, 12, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#3a5a8a';
+      ctx.beginPath(); ctx.arc(467, 147, 10, 0, Math.PI * 2); ctx.fill();
+      // floor
+      const floor = ctx.createLinearGradient(0, 360, 0, H);
+      floor.addColorStop(0, '#2a1e12');
+      floor.addColorStop(1, '#1a1208');
+      ctx.fillStyle = floor;
+      ctx.fillRect(0, 360, W, H - 360);
+      // floorboards
+      ctx.strokeStyle = '#1a1208';
+      ctx.lineWidth = 1;
+      for (let i = 380; i < H; i += 30) {
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(W, i); ctx.stroke();
+      }
+      // bed
+      ctx.fillStyle = '#3a2418';
+      ctx.fillRect(640, 360, 160, 50);
+      ctx.fillStyle = '#5a3a24';
+      ctx.fillRect(640, 340, 20, 80);
+      ctx.fillRect(780, 340, 20, 80);
+      // pillow & blanket
+      ctx.fillStyle = '#d8c8a8';
+      ctx.fillRect(648, 350, 50, 18);
+      ctx.fillStyle = '#6a4838';
+      ctx.fillRect(660, 368, 130, 30);
+      // chair
+      ctx.fillStyle = '#3a2410';
+      ctx.fillRect(120, 380, 30, 30);
+      ctx.fillRect(120, 350, 6, 30);
+      ctx.fillRect(144, 350, 6, 30);
+
+      // glow from Moroni
+      if (scene3.state.glow) {
+        const since = Math.min(1, (globalTime - scene3.state.glow) / 1500);
+        const gx = 720, gy = 280;
+        const halo = ctx.createRadialGradient(gx, gy, 4, gx, gy, 320);
+        halo.addColorStop(0, `rgba(255, 250, 220, ${0.6 * since})`);
+        halo.addColorStop(0.6, `rgba(255, 230, 160, ${0.25 * since})`);
+        halo.addColorStop(1, 'rgba(255, 230, 160, 0)');
+        ctx.fillStyle = halo;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      // Moroni figure
+      if (scene3.state.moroni || scene3.state.glow) {
+        const intensity = scene3.state.moroni ? 1 : Math.min(1, (globalTime - scene3.state.glow) / 1500);
+        drawLightFigure(720, 290, { t, scale: 1.2, intensity });
+      }
+
+      // Joseph
+      if (scene3.state.inBed) {
+        // lying down
+        ctx.save();
+        ctx.translate(720, 372);
+        ctx.fillStyle = '#e8c898';
+        ctx.beginPath(); ctx.arc(-50, 0, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#a88458';
+        ctx.beginPath(); ctx.arc(-50, -2, 6, Math.PI, 0); ctx.fill();
+        ctx.restore();
+      } else {
+        drawPerson(player.x, player.y, { coat: '#4a3a2a', shirt: '#e8d4a8', pants: '#2a1e12', hair: '#a88458', bob: player.bob, moving: player.moving, facing: player.facing });
+      }
+
+      // hint
+      if (!scene3.state.inBed && nearPlayer(700, 380, 60) && !dialogueActive) {
+        const pulse = 0.5 + 0.5 * Math.sin(t * 0.006);
+        ctx.fillStyle = `rgba(232, 210, 140, ${pulse})`;
+        ctx.font = '12px Georgia';
+        ctx.textAlign = 'center';
+        ctx.fillText('[ SPACE to lie down and pray ]', 720, 330);
+        ctx.textAlign = 'left';
+      }
+    },
+  };
+
+  // ----- Scene 4: The Hill Cumorah -----
+  const scene4 = {
+    chapterRoman: 'IV',
+    chapterName: 'The Hill Cumorah',
+    year: '1823 – 1827',
+    objective: 'Return each year; be prepared in due time',
+    state: { visit: 0, atStone: false, retrieved: false, transitioning: false },
+    init() {
+      player.x = 100; player.y = H - 80;
+      showLine('Joseph', 'Convenient to the village of Manchester there stands a hill of considerable size — the most elevated of any in the neighborhood.');
+      showLine('Joseph', 'On the west side of this hill, not far from the top, the plates were deposited under a stone of considerable size.');
+      showLine(null, 'Walk up the hill to the stone. You must return each year for four years.');
+      advanceDialogue();
+    },
+    update() {
+      if (scene4.state.transitioning) return;
+      movePlayer();
+      // the stone is near top of hill
+      const stoneX = W / 2 + 40, stoneY = 200;
+      if (nearPlayer(stoneX, stoneY, 50) && !dialogueActive) {
+        if (consumeJustPressed(' ') || consumeJustPressed('e') || consumeJustPressed('enter')) {
+          scene4.state.visit++;
+          const v = scene4.state.visit;
+          if (v === 1) {
+            yearEl.textContent = '1824';
+            showLine('Joseph', 'I uncovered the plates, but was forbidden to take them up. I had not yet kept all the commandments.');
+            showLine('Moroni', 'You must come again in one year — and again, until the appointed time.', { scripture: true });
+            advanceDialogue();
+          } else if (v === 2) {
+            yearEl.textContent = '1825';
+            showLine('Joseph', 'A year later, I returned. Still the time was not yet.');
+            advanceDialogue();
+          } else if (v === 3) {
+            yearEl.textContent = '1826';
+            showLine('Joseph', 'And again the third year. I worked, I labored, I prepared my heart.');
+            advanceDialogue();
+          } else if (v === 4) {
+            yearEl.textContent = '1827';
+            scene4.state.retrieved = true;
+            showLine('Joseph', 'On the twenty-second day of September, 1827 — the appointed time at last had come.');
+            showLine('Moroni', 'Take them, and keep them safe. If they are lost through any negligence of thine, thou shalt be cut off.', { scripture: true });
+            showLine('Joseph', 'I took the plates from the place where they had been deposited, and carried them home.');
+            showLine(null, 'But the work of translation could not begin alone...');
+            scene4.state.transitioning = true;
+            currentScene.onDialogueDone = () => loadScene(scene5);
+            advanceDialogue();
+          }
+          // reset player to base of hill after a visit (except final)
+          if (v < 4) {
+            player.x = 100; player.y = H - 80;
+          }
+        }
+      }
+    },
+    draw(t) {
+      // hill landscape
+      const sky = ctx.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, '#6a4a3a');
+      sky.addColorStop(0.5, '#a88a6a');
+      sky.addColorStop(1, '#5a4a2a');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, H);
+      // hill
+      ctx.fillStyle = '#5a4828';
+      ctx.beginPath();
+      ctx.moveTo(0, H);
+      ctx.lineTo(0, 480);
+      ctx.bezierCurveTo(200, 380, W/2 - 80, 180, W/2 + 40, 220);
+      ctx.bezierCurveTo(W - 200, 280, W - 40, 420, W, 460);
+      ctx.lineTo(W, H);
+      ctx.closePath(); ctx.fill();
+      // hill highlight
+      ctx.fillStyle = '#6a5838';
+      ctx.beginPath();
+      ctx.moveTo(W/2 - 100, 280);
+      ctx.bezierCurveTo(W/2 - 60, 240, W/2 + 30, 230, W/2 + 60, 260);
+      ctx.bezierCurveTo(W/2 + 30, 280, W/2, 290, W/2 - 100, 280);
+      ctx.closePath(); ctx.fill();
+
+      // some trees on hill
+      drawTree(180, 480, { h: 80, w: 50, leaves: '#2a3a18' });
+      drawTree(W - 200, 460, { h: 90, w: 55, leaves: '#2a3a18' });
+      drawTree(80, 540, { h: 100, w: 60, leaves: '#2a4a28' });
+      drawTree(W - 80, 540, { h: 100, w: 60, leaves: '#2a4a28' });
+
+      // the stone
+      const stoneX = W / 2 + 40, stoneY = 200;
+      ctx.fillStyle = '#3a3028';
+      ctx.beginPath(); ctx.ellipse(stoneX, stoneY + 8, 28, 10, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#6a6058';
+      ctx.beginPath();
+      ctx.ellipse(stoneX, stoneY, 26, 14, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#8a8078';
+      ctx.beginPath();
+      ctx.ellipse(stoneX - 6, stoneY - 4, 12, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // soft glow if final visit retrieved
+      if (scene4.state.retrieved) {
+        const g = ctx.createRadialGradient(stoneX, stoneY, 4, stoneX, stoneY, 60);
+        g.addColorStop(0, 'rgba(232, 210, 140, 0.6)');
+        g.addColorStop(1, 'rgba(232, 210, 140, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(stoneX, stoneY, 60, 0, Math.PI * 2); ctx.fill();
+      } else {
+        // subtle glow when nearby
+        if (nearPlayer(stoneX, stoneY, 80)) {
+          const pulse = 0.3 + 0.3 * Math.sin(t * 0.004);
+          ctx.strokeStyle = `rgba(232, 210, 140, ${pulse})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.ellipse(stoneX, stoneY, 30, 16, 0, 0, Math.PI * 2); ctx.stroke();
+        }
+      }
+
+      // visit counter
+      ctx.fillStyle = '#e8d28c';
+      ctx.font = '13px Georgia';
+      ctx.fillText(`Visits: ${scene4.state.visit} / 4`, 20, 80);
+
+      // player
+      drawPerson(player.x, player.y, { coat: '#4a3a2a', shirt: '#e8d4a8', pants: '#2a1e12', hair: '#a88458', bob: player.bob, moving: player.moving, facing: player.facing });
+
+      // hint
+      if (nearPlayer(stoneX, stoneY, 50) && !dialogueActive && !scene4.state.transitioning) {
+        const pulse = 0.5 + 0.5 * Math.sin(t * 0.006);
+        ctx.fillStyle = `rgba(232, 210, 140, ${pulse})`;
+        ctx.font = '12px Georgia';
+        ctx.textAlign = 'center';
+        const txt = scene4.state.visit < 3 ? '[ SPACE to lift the stone ]' : '[ SPACE to receive the plates ]';
+        ctx.fillText(txt, stoneX, stoneY - 30);
+        ctx.textAlign = 'left';
+      }
+    },
+  };
+
+  // ----- Scene 5: Emma Hale -----
+  const scene5 = {
+    chapterRoman: 'V',
+    chapterName: 'Emma Hale',
+    year: 'January 18, 1827',
+    objective: 'Speak with Emma, then exchange vows',
+    state: { spoken: false, married: false, transitioning: false },
+    init() {
+      player.x = 200; player.y = H - 90;
+      showLine('Joseph', 'During the time that I was thus employed, I made the acquaintance of Mr. Isaac Hale, of Harmony, Pennsylvania.');
+      showLine('Joseph', 'It was there I first saw his daughter — Emma.');
+      showLine(null, 'Approach Emma and speak with her.');
+      advanceDialogue();
+    },
+    update() {
+      if (scene5.state.transitioning) return;
+      movePlayer();
+      const emmaX = W - 240, emmaY = H - 90;
+      if (nearPlayer(emmaX, emmaY, 60) && !dialogueActive) {
+        if (consumeJustPressed(' ') || consumeJustPressed('e') || consumeJustPressed('enter')) {
+          if (!scene5.state.spoken) {
+            scene5.state.spoken = true;
+            showLine('Joseph', 'Emma — I have been called to a work I do not fully understand. It will not be easy.');
+            showLine('Emma Hale', 'Then I shall stand beside you in it, Joseph. Wherever it leads.', { scripture: true });
+            showLine('Joseph', 'On the eighteenth of January, 1827, we were married at the home of Squire Tarbill in South Bainbridge, New York.');
+            showLine(null, 'Press SPACE again to take Emma\'s hand.');
+            advanceDialogue();
+          } else if (!scene5.state.married) {
+            scene5.state.married = true;
+            scene5.state.transitioning = true;
+            showLine('Joseph', 'Emma would prove faithful through all that followed — even taking down the words of translation by my own dictation.');
+            showLine(null, 'And now the work begins.');
+            currentScene.onDialogueDone = () => loadScene(scene6);
+            advanceDialogue();
+          }
+        }
+      }
+    },
+    draw(t) {
+      // home interior — warm
+      const wall = ctx.createLinearGradient(0, 0, 0, H);
+      wall.addColorStop(0, '#3a2818');
+      wall.addColorStop(1, '#5a3a24');
+      ctx.fillStyle = wall;
+      ctx.fillRect(0, 0, W, H);
+      // floor
+      ctx.fillStyle = '#2a1810';
+      ctx.fillRect(0, H - 140, W, 140);
+      for (let i = H - 130; i < H; i += 26) {
+        ctx.strokeStyle = '#1a0e08';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(W, i); ctx.stroke();
+      }
+      // fireplace
+      ctx.fillStyle = '#2a1a10';
+      ctx.fillRect(W/2 - 80, 200, 160, 240);
+      ctx.fillStyle = '#1a0a04';
+      ctx.fillRect(W/2 - 60, 280, 120, 160);
+      // fire glow
+      const fire = ctx.createRadialGradient(W/2, 380, 10, W/2, 380, 120);
+      const flick = 0.7 + 0.3 * Math.sin(t * 0.01);
+      fire.addColorStop(0, `rgba(255, 180, 80, ${0.9 * flick})`);
+      fire.addColorStop(0.5, `rgba(255, 120, 40, ${0.4 * flick})`);
+      fire.addColorStop(1, 'rgba(255, 80, 20, 0)');
+      ctx.fillStyle = fire;
+      ctx.fillRect(W/2 - 100, 280, 200, 200);
+      // logs
+      ctx.fillStyle = '#3a1a08';
+      ctx.fillRect(W/2 - 40, 390, 80, 12);
+      ctx.fillRect(W/2 - 32, 402, 64, 10);
+
+      // window
+      ctx.fillStyle = '#5a4a3a';
+      ctx.fillRect(80, 120, 100, 120);
+      ctx.fillStyle = '#3a4a6a';
+      ctx.fillRect(86, 126, 88, 108);
+      ctx.strokeStyle = '#5a4a3a';
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(130, 126); ctx.lineTo(130, 234); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(86, 180); ctx.lineTo(174, 180); ctx.stroke();
+
+      // emma
+      const emmaX = W - 240;
+      drawWoman(emmaX, H - 90, { dress: '#5a3a5a', apron: '#e8d8b8', hair: '#3a2410' });
+
+      // joseph
+      const px = scene5.state.married ? emmaX - 40 : player.x;
+      drawPerson(px, H - 90, { coat: '#3a2818', shirt: '#e8d4a8', pants: '#2a1e12', hair: '#a88458', bob: player.bob, moving: player.moving, facing: player.facing });
+
+      // little hearts/blessing when married
+      if (scene5.state.married) {
+        const since = Math.min(1, (globalTime - sceneStartTime) / 2000);
+        ctx.fillStyle = `rgba(232, 210, 140, ${0.6 + 0.4 * Math.sin(t * 0.005)})`;
+        ctx.font = '14px Georgia';
+        ctx.textAlign = 'center';
+        ctx.fillText('✦', emmaX - 20, H - 130);
+        ctx.textAlign = 'left';
+      }
+
+      // hint
+      if (nearPlayer(emmaX, H - 90, 60) && !dialogueActive && !scene5.state.transitioning) {
+        const pulse = 0.5 + 0.5 * Math.sin(t * 0.006);
+        ctx.fillStyle = `rgba(232, 210, 140, ${pulse})`;
+        ctx.font = '12px Georgia';
+        ctx.textAlign = 'center';
+        const txt = scene5.state.spoken ? '[ SPACE to wed ]' : '[ SPACE to speak with Emma ]';
+        ctx.fillText(txt, emmaX, H - 130);
+        ctx.textAlign = 'left';
+      }
+    },
+  };
+
+  // ----- Scene 6: The Translation -----
+  const scene6 = {
+    chapterRoman: 'VI',
+    chapterName: 'The Translation',
+    year: '1827 – 1829',
+    objective: 'Translate the plates with each scribe',
+    state: { scribe: 0, progress: 0, scribes: ['Emma', 'Martin Harris', 'Oliver Cowdery'], lines: 0, done: false },
+    init() {
+      player.x = 280; player.y = H - 110;
+      showLine('Joseph', 'I commenced translating the engravings on the plates, by means of the Urim and Thummim, which the Lord had prepared.');
+      showLine('Joseph', 'Through these I translated the record, by the gift and power of God.');
+      showLine(null, 'Sit at the table. Press SPACE repeatedly to translate. Each scribe will take a turn.');
+      advanceDialogue();
+    },
+    update() {
+      if (scene6.state.done) return;
+      movePlayer();
+      if (nearPlayer(W/2, H - 200, 80) && !dialogueActive) {
+        if (consumeJustPressed(' ') || consumeJustPressed('e') || consumeJustPressed('enter')) {
+          scene6.state.progress += 1;
+          scene6.state.lines = Math.min(20, scene6.state.lines + 1);
+          // advance scribe every ~8 presses
+          if (scene6.state.progress === 8 && scene6.state.scribe === 0) {
+            scene6.state.scribe = 1;
+            showLine('Joseph', 'Martin Harris took up the role of scribe — and later lost 116 pages of manuscript. We were chastened, and the work continued.');
+            advanceDialogue();
+          } else if (scene6.state.progress === 16 && scene6.state.scribe === 1) {
+            scene6.state.scribe = 2;
+            showLine('Joseph', 'Oliver Cowdery, a schoolteacher, came to Harmony. He sat down to write as I translated. The work moved swiftly now.');
+            advanceDialogue();
+          } else if (scene6.state.progress >= 28 && !scene6.state.done) {
+            scene6.state.done = true;
+            showLine('Joseph', 'In a little over two months — by the gift and power of God — the translation was complete.');
+            showLine(null, 'The Book of Mormon: Another Testament of Jesus Christ');
+            showLine('Title Page (translated)', '"Written by way of commandment, and also by the spirit of prophecy and of revelation... to come forth in due time."', { scripture: true });
+            showLine(null, 'The Church of Jesus Christ of Latter-day Saints was organized April 6, 1830.');
+            showLine(null, '— THE END —');
+            currentScene.onDialogueDone = () => { /* stay on this scene */ };
+            advanceDialogue();
+          }
+        }
+      }
+    },
+    draw(t) {
+      // log cabin interior
+      const wall = ctx.createLinearGradient(0, 0, 0, H);
+      wall.addColorStop(0, '#3a2818');
+      wall.addColorStop(1, '#2a1e12');
+      ctx.fillStyle = wall;
+      ctx.fillRect(0, 0, W, H);
+      // log lines
+      ctx.strokeStyle = '#1a1208';
+      ctx.lineWidth = 2;
+      for (let i = 40; i < H - 100; i += 32) {
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(W, i); ctx.stroke();
+      }
+      // floor
+      ctx.fillStyle = '#2a1810';
+      ctx.fillRect(0, H - 80, W, 80);
+
+      // table
+      ctx.fillStyle = '#4a3018';
+      ctx.fillRect(W/2 - 140, H - 240, 280, 16);
+      ctx.fillStyle = '#3a2410';
+      ctx.fillRect(W/2 - 130, H - 224, 8, 100);
+      ctx.fillRect(W/2 + 122, H - 224, 8, 100);
+
+      // golden plates (under cloth)
+      ctx.fillStyle = '#d8c8a8';
+      ctx.fillRect(W/2 - 100, H - 252, 80, 16);
+      ctx.fillStyle = '#b8a878';
+      ctx.fillRect(W/2 - 95, H - 254, 70, 2);
+      ctx.fillRect(W/2 - 95, H - 248, 70, 2);
+
+      // urim and thummim with breastplate
+      ctx.fillStyle = '#6a5838';
+      ctx.fillRect(W/2 - 10, H - 252, 30, 16);
+      ctx.fillStyle = '#e8d28c';
+      ctx.beginPath(); ctx.arc(W/2 - 2, H - 246, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(W/2 + 10, H - 246, 4, 0, Math.PI * 2); ctx.fill();
+
+      // paper / quill (scribe side)
+      ctx.fillStyle = '#e8e0c8';
+      ctx.fillRect(W/2 + 40, H - 250, 60, 14);
+      ctx.fillStyle = '#1a1208';
+      // little written lines
+      for (let i = 0; i < Math.min(6, Math.floor(scene6.state.lines / 2)); i++) {
+        ctx.fillRect(W/2 + 44, H - 248 + i * 2, 50, 1);
+      }
+      // quill
+      ctx.strokeStyle = '#e8e4d4';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(W/2 + 100, H - 246);
+      ctx.lineTo(W/2 + 130, H - 280);
+      ctx.stroke();
+
+      // soft light from above (revelation)
+      const g = ctx.createRadialGradient(W/2 - 60, H - 250, 4, W/2 - 60, H - 250, 200);
+      const pulse = 0.4 + 0.2 * Math.sin(t * 0.003);
+      g.addColorStop(0, `rgba(255, 240, 200, ${pulse})`);
+      g.addColorStop(1, 'rgba(255, 240, 200, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(W/2 - 60, H - 250, 200, 0, Math.PI * 2); ctx.fill();
+
+      // a curtain/screen between (historically, Joseph translated from behind a curtain at times)
+      ctx.fillStyle = 'rgba(120, 90, 60, 0.5)';
+      ctx.fillRect(W/2 + 25, H - 270, 4, 60);
+
+      // Joseph sitting on left of table
+      drawPerson(W/2 - 80, H - 200, { coat: '#3a2818', shirt: '#e8d4a8', pants: '#2a1e12', hair: '#a88458', bob: Math.sin(t * 0.002), moving: false });
+
+      // current scribe sitting on right
+      const sName = scene6.state.scribes[scene6.state.scribe];
+      if (sName === 'Emma') {
+        drawWoman(W/2 + 80, H - 200, { dress: '#5a3a5a', apron: '#e8d8b8', hair: '#3a2410' });
+      } else if (sName === 'Martin Harris') {
+        drawPerson(W/2 + 80, H - 200, { coat: '#2a1810', shirt: '#e8e4d4', pants: '#2a1810', hair: '#6a4a30' });
+      } else {
+        drawPerson(W/2 + 80, H - 200, { coat: '#1a1820', shirt: '#e8e4d4', pants: '#1a1820', hair: '#3a2410' });
+      }
+      // scribe label
+      ctx.fillStyle = '#e8d28c';
+      ctx.font = '11px Georgia';
+      ctx.textAlign = 'center';
+      ctx.fillText('— ' + sName + ', scribe —', W/2 + 80, H - 230);
+      ctx.textAlign = 'left';
+
+      // player marker (only if not at the table area)
+      if (!nearPlayer(W/2, H - 200, 80)) {
+        drawPerson(player.x, player.y, { coat: '#4a3a2a', shirt: '#e8d4a8', pants: '#2a1e12', hair: '#a88458', bob: player.bob, moving: player.moving, facing: player.facing });
+      }
+
+      // progress bar
+      ctx.fillStyle = '#3a2818';
+      ctx.fillRect(W/2 - 140, 60, 280, 8);
+      ctx.fillStyle = '#e8d28c';
+      ctx.fillRect(W/2 - 140, 60, Math.min(280, scene6.state.progress / 28 * 280), 8);
+      ctx.strokeStyle = '#5a4828';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(W/2 - 140, 60, 280, 8);
+      ctx.fillStyle = '#8a8470';
+      ctx.font = '11px Georgia';
+      ctx.textAlign = 'center';
+      ctx.fillText('Translation Progress', W/2, 50);
+      ctx.textAlign = 'left';
+
+      // hint
+      if (nearPlayer(W/2, H - 200, 80) && !dialogueActive && !scene6.state.done) {
+        const p = 0.5 + 0.5 * Math.sin(t * 0.006);
+        ctx.fillStyle = `rgba(232, 210, 140, ${p})`;
+        ctx.font = '12px Georgia';
+        ctx.textAlign = 'center';
+        ctx.fillText('[ SPACE to translate ]', W/2, H - 290);
+        ctx.textAlign = 'left';
+      }
+
+      if (scene6.state.done) {
+        ctx.fillStyle = 'rgba(0,0,0,0.5)';
+        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = '#e8d28c';
+        ctx.font = '28px Georgia';
+        ctx.textAlign = 'center';
+        ctx.fillText('THE RESTORATION', W/2, H/2 - 30);
+        ctx.font = 'italic 16px Georgia';
+        ctx.fillStyle = '#c8c0a0';
+        ctx.fillText('The Book of Mormon was published in March 1830.', W/2, H/2 + 4);
+        ctx.fillText('The Church was organized on April 6, 1830.', W/2, H/2 + 28);
+        ctx.fillStyle = '#8a8470';
+        ctx.font = '13px Georgia';
+        ctx.fillText('Refresh the page to begin the journey again.', W/2, H/2 + 70);
+        ctx.textAlign = 'left';
+      }
+    },
+  };
+
+  // ============== MAIN LOOP ==============
+  let lastTime = performance.now();
+  function loop(now) {
+    const dt = now - lastTime;
+    lastTime = now;
+    globalTime = now;
+
+    updateDialogueInput(dt);
+    if (currentScene && currentScene.update && !dialogueActive) currentScene.update(dt);
+    // even when dialogue active, player should freeze and scene should still draw (no update)
+
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, W, H);
+    if (currentScene && currentScene.draw) currentScene.draw(now);
+
+    // consume any leftover keys
+    for (const k in justPressed) justPressed[k] = false;
+
+    requestAnimationFrame(loop);
+  }
+
+  // Assign scene music profiles
+  scene1.musicProfile = MUSIC.searching;
+  scene2.musicProfile = MUSIC.grove;
+  scene3.musicProfile = MUSIC.moroni;
+  scene4.musicProfile = MUSIC.cumorah;
+  scene5.musicProfile = MUSIC.emma;
+  scene6.musicProfile = MUSIC.translation;
+
+  // Mute toggle
+  const muteBtn = document.getElementById('mute-btn');
+  function updateMuteBtn() {
+    muteBtn.textContent = AudioEngine.isMuted() ? '🔇' : '🔊';
+  }
+  updateMuteBtn();
+  muteBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    AudioEngine.setMuted(!AudioEngine.isMuted());
+    updateMuteBtn();
+  });
+
+  // Splash: required to unlock iOS audio + speech
+  const splash = document.getElementById('splash');
+  let started = false;
+  function startGame() {
+    if (started) return;
+    started = true;
+    AudioEngine.init();
+    AudioEngine.resume();
+    // Unlock iOS speech synthesis with a silent utterance
+    if (window.speechSynthesis) {
+      try {
+        const u = new SpeechSynthesisUtterance(' ');
+        u.volume = 0;
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+    splash.classList.add('fade');
+    setTimeout(() => { splash.style.display = 'none'; }, 700);
+    loadScene(scene1);
+  }
+  splash.addEventListener('click', startGame);
+  splash.addEventListener('touchend', (e) => { e.preventDefault(); startGame(); }, { passive: false });
+
+  // Render loop starts immediately so the canvas isn't blank behind the splash
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
